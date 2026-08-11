@@ -39,7 +39,7 @@ turns out too flat to carry a narrative, the earlier Congresses are already on d
 
 | Source | Role | Access |
 | --- | --- | --- |
-| Voteview (UCLA) | roll calls, members, **DW-NOMINATE, already computed** | `Rvoteview` package; CSV and JSON |
+| Voteview (UCLA) | roll calls, members, **DW-NOMINATE, already computed** | bulk CSV, per Congress |
 | unitedstates/congress-legislators | bioguide IDs, terms, party, district | GitHub, public domain |
 | unitedstates/images | member portraits | GitHub, public domain |
 | Census TIGER/Line | district shapefiles, per redistricting cycle | census.gov |
@@ -54,6 +54,16 @@ only introduce a divergence from the reference series everyone else uses.
 because VoteWatch Europe shut down in 2022 and the sources would otherwise be
 unrecoverable. Voteview is alive and maintained, so this repository stores only the
 derived `.rds`/`.qs` files and the build script that regenerates them.
+
+**Decided: access is by bulk CSV, not the `Rvoteview` package.** Voteview publishes
+`members`, `rollcalls`, `votes` and `parties` per Congress at stable URLs, so a bulk pull
+needs neither an API dependency nor a GitHub-only package install. Raw downloads are
+cached in `.data_cache/`, which is disposable and never committed.
+
+**Voteview records presidential positions as vote rows.** ICPSR 99912 and similar appear
+in the chamber vote files. They are not members and are excluded by restricting each
+matrix to that chamber's own member list. Left in, the President becomes a row of the
+vote matrix.
 
 ---
 
