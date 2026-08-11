@@ -1,78 +1,77 @@
 # ParliamentLab US - user interface.
 #
-# Thin assembly only. Each tab's interface lives in its own module under R/,
-# so this file stays readable; the EU version's single 115 KB ui.R is the thing
-# being avoided. See CLAUDE.md, "Layout".
+# Shaped after the EU version: a plain title, a grey selector strip, and a step
+# navbar. Each step's interface lives in its own module under R/.
 
 library(shiny)
 library(bslib)
+library(plotly)
+
+# Member names carry accents, and Voteview publishes them as UTF-8. Under a C
+# or US-ASCII locale R renders those as escape sequences rather than letters,
+# so a name like HERNANDEZ appears mangled in profiles and tables. Set a UTF-8
+# locale before any data is read.
+local({
+  for (loc in c("en_US.UTF-8", "C.UTF-8", "UTF-8")) {
+    if (suppressWarnings(Sys.setlocale("LC_CTYPE", loc)) != "") break
+  }
+})
 
 source("R/parliament_local.R")
 source("R/app_theme.R")
+source("R/app_plots.R")
 source("R/app_data.R")
 source("R/measures.R")
 source("R/clustering.R")
-source("R/mod_reference.R")
-source("R/mod_exploration.R")
-source("R/mod_clustering.R")
-source("R/mod_diagnostics.R")
-source("R/mod_timeline.R")
+source("R/mod_home.R")
+source("R/mod_explore.R")
+source("R/mod_cluster.R")
+source("R/mod_results.R")
 
 .available <- available_congresses()
 CONGRESS_CHOICES <- sort(unique(.available$congress), decreasing = TRUE)
+names(CONGRESS_CHOICES) <- sprintf("%s Congress (%s)",
+                                   vapply(CONGRESS_CHOICES, ordinal_congress, ""),
+                                   vapply(CONGRESS_CHOICES, congress_years, ""))
 
 fluidPage(
   theme = app_theme(),
   title = "ParliamentLab US",
 
   tags$head(tags$style(HTML("
-    .app-header { padding: 0.75rem 1rem 0.25rem 1rem; }
-    .app-header h2 { margin-bottom: 0; font-weight: 600; }
-    .app-header .subtitle { color: #6c757d; font-size: 0.95rem; }
-    .control-bar { background:#f4f6f8; border-radius:0.5rem;
-                   padding:0.6rem 1rem; margin:0.5rem 0 1rem 0; }
-    .control-bar .form-group { margin-bottom: 0; }
+    body { background:#ffffff; }
+    .pl-title { font-size:30px; font-weight:400; padding:14px 4px 10px 4px; }
+    .pl-selector { background:#f5f5f5; padding:10px 14px; }
+    .pl-selector .form-group { margin-bottom:0; }
+    .pl-selector label { font-weight:700; }
+    .nav-tabs { background:#f8f9fa; border-bottom:1px solid #dee2e6; }
+    .nav-tabs .nav-link { color:#6c757d; font-size:15px; }
+    .nav-tabs .nav-link.active { color:#212529; font-weight:700; }
+    .tab-content { padding-top:22px; }
   "))),
 
-  div(
-    class = "app-header",
-    h2("ParliamentLab US"),
-    div(class = "subtitle",
-        "Roll-call voting in the US Congress, 103rd to present")
-  ),
+  div(class = "pl-title",
+      "ParliamentLab US: A Cluster Analysis of Voting Behavior in the US Congress"),
 
   div(
-    class = "control-bar",
+    class = "pl-selector",
     fluidRow(
-      column(
-        3,
-        selectInput("congress", "Congress", choices = CONGRESS_CHOICES,
-                    selected = max(CONGRESS_CHOICES))
-      ),
-      column(
-        2,
-        radioButtons("chamber", "Chamber", choices = c("House", "Senate"),
-                     selected = "House", inline = TRUE)
-      ),
-      column(
-        7,
-        sliderInput(
-          "threshold",
-          "Exclude votes with less than this share on the losing side",
-          min = 0, max = 0.20, value = 0, step = 0.01,
-          width = "100%", post = "", ticks = FALSE
-        )
-      )
+      column(4, selectInput("congress", "Congress:", choices = CONGRESS_CHOICES,
+                            selected = max(CONGRESS_CHOICES), width = "100%")),
+      column(3, radioButtons("chamber", "Chamber:",
+                             choices = c("House", "Senate"),
+                             selected = "House", inline = TRUE)),
+      column(5, div(style = "padding-top:28px; color:#6c757d;",
+                    "Switch Congress or chamber at any time."))
     )
   ),
 
-  navset_tab(
+  tabsetPanel(
     id = "main_tabs",
-    nav_panel("Introduction", introduction_ui("intro")),
-    nav_panel("Explore a Congress", exploration_ui("explore")),
-    nav_panel("Groups within parties", clustering_ui("cluster")),
-    nav_panel("Diagnostics", diagnostics_ui("diag")),
-    nav_panel("Over time", timeline_ui("time")),
-    nav_panel("Reference", reference_ui("ref"))
+    tabPanel(icon("home"), home_ui("home")),
+    tabPanel("Step 1: Explore", explore_ui("explore")),
+    tabPanel("Step 2: Clustering", cluster_ui("cluster")),
+    tabPanel("Step 3: Results", results_ui("results")),
+    tabPanel(icon("book"), reference_ui("ref"))
   )
 )

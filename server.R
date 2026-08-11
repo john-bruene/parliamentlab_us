@@ -1,12 +1,13 @@
 # ParliamentLab US - server.
 #
-# Thin assembly only. The header controls are read once here and passed to each
-# module as reactives, so no module reaches into another's inputs.
+# Thin assembly. The selected member is held here rather than inside a module,
+# so clicking a point on one step carries the profile to the others.
 
 library(shiny)
 library(data.table)
 library(ggplot2)
 library(scales)
+library(plotly)
 library(DT)
 
 function(input, output, session) {
@@ -16,28 +17,15 @@ function(input, output, session) {
   congress <- reactive(as.integer(input$congress))
   chamber <- reactive(input$chamber)
 
-  # Debounced: dragging the slider would otherwise redraw on every step, and a
-  # Shiny worker is single-threaded, so intermediate frames block real work.
-  threshold <- reactive(input$threshold) |> debounce(250)
+  selected <- reactiveVal(NULL)
 
-  # The Senate has no delegates and far fewer members, so some Congresses are
-  # only available for one chamber if a build was partial. Keep the selector
-  # honest rather than failing inside a module.
+  # A member selected in one Congress is not in another, so clear on switch
+  # rather than leave a profile that no longer belongs to what is on screen.
   observeEvent(list(input$congress, input$chamber), {
-    available <- available_congresses()
-    ok <- nrow(available[chamber == input$chamber &
-                           congress == as.integer(input$congress)]) > 0
-    if (!ok) {
-      showNotification(
-        sprintf("No data for the %s in the %s Congress.",
-                input$chamber, ordinal_congress(as.integer(input$congress))),
-        type = "warning", duration = 5
-      )
-    }
+    selected(NULL)
   }, ignoreInit = TRUE)
 
-  exploration_server("explore", congress, chamber, threshold)
-  clustering_server("cluster", congress, chamber, threshold)
-  diagnostics_server("diag", congress, chamber, threshold)
-  timeline_server("time", threshold)
+  explore_server("explore", congress, chamber, selected)
+  cluster_server("cluster", congress, chamber, selected)
+  results_server("results", congress, chamber, selected)
 }

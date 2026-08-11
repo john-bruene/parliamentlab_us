@@ -17,6 +17,10 @@ parliamentlab/
 # Claude Code session logs. Settings, if added later, stay tracked.
 .claude/logs/
 
+# Member portraits, fetched by scripts/download_portraits.R. Public domain and
+# still online, so the script is committed rather than 80 MB of JPEGs.
+www/portraits/
+
 # macOS
 .DS_Store
 
