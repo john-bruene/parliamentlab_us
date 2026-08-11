@@ -1,0 +1,148 @@
+# ParliamentLab US
+
+Interactive application and study of roll-call voting behaviour in the US Congress,
+107th through 119th Congress (2001 to present). Sister project to ParliamentLab EU.
+
+Live at `parliamentlab.com` (planned). Landing page in `docs/`, app hosted separately.
+
+---
+
+## Relationship to the EU project
+
+The EU version lives in a **separate repository**, `john-bruene/parliamentlab`. It is
+published, archived on Zenodo under `10.5281/zenodo.21863149`, and cited in a
+*European Political Science* article. **Do not modify it from this project.** Code that
+is genuinely shared (seating geometry) was copied here, not linked.
+
+Architecture, conventions and the analysis pipeline are deliberately kept close to the
+EU version so the two are comparable. Where this project diverges, that is a decision,
+not drift, and it is recorded below.
+
+---
+
+## Scope
+
+| | |
+| --- | --- |
+| Period | 107th to 119th Congress, 2001 to present |
+| Data pulled | **from the 103rd Congress (1993)**, deliberately wider than the display range |
+| Chambers | OPEN: House only, or House and Senate |
+| Unit of analysis | one member per Congress, as in the EU version's one MEP per legislature |
+
+**Why the pull range is wider than the display range.** Rebuilding the data layer is the
+expensive step; changing the display range is a parameter. If the 2001 onward series
+turns out too flat to carry a narrative, the earlier Congresses are already on disk.
+
+---
+
+## Data sources
+
+| Source | Role | Access |
+| --- | --- | --- |
+| Voteview (UCLA) | roll calls, members, **DW-NOMINATE, already computed** | `Rvoteview` package; CSV and JSON |
+| unitedstates/congress-legislators | bioguide IDs, terms, party, district | GitHub, public domain |
+| unitedstates/images | member portraits | GitHub, public domain |
+| Census TIGER/Line | district shapefiles, per redistricting cycle | census.gov |
+| Congress.gov API | bill metadata, sponsors, subjects | free API key |
+
+**Decided: DW-NOMINATE is consumed, never recomputed.** Voteview publishes the scores and
+maintains them. The EU version had to run W-NOMINATE because no published estimates
+existed for the European Parliament. That does not apply here, and recomputing would
+only introduce a divergence from the reference series everyone else uses.
+
+**Decided: data is pulled, not bundled.** The EU repository ships 135 MB of raw files
+because VoteWatch Europe shut down in 2022 and the sources would otherwise be
+unrecoverable. Voteview is alive and maintained, so this repository stores only the
+derived `.rds`/`.qs` files and the build script that regenerates them.
+
+---
+
+## The central research question
+
+The two-party split is not a finding. DW-NOMINATE's first dimension already captures it,
+and clustering the full chamber will only reproduce it.
+
+The interesting question is the one FiveThirtyEight asked of the 2024 House: **what types
+of member exist inside each party, and how stable are those types over time?** Cluster
+within parties, or partial out the party dimension first, then ask which factions appear,
+which persist across Congresses, and which dissolve.
+
+Across 13 Congresses that becomes a question about internal party structure: do the
+factions inside each party sharpen, blur or reshuffle, and do the two parties behave
+symmetrically in that respect. This is also the direct continuation of the EU version,
+which looked for latent voting blocs rather than confirming the official groups.
+
+The time axis is the spine of both the analysis and the interface. In the EU version the
+legislature switcher is a filter; here it is the main control.
+
+---
+
+## Known pitfalls
+
+**Roll-call composition artefact.** Over 25 years both the number and the type of
+recorded votes changed substantially. Apparent shifts in structure may reflect which
+motions reach a recorded vote rather than how members behave. This is the objection a
+reviewer will raise first, and it applies to intra-party factions just as much as to the
+overall split. Any claim about changing structure must be checked against it before it
+becomes a headline finding.
+
+**Cluster stability across Congresses.** Clusters found separately in each Congress are
+not automatically comparable: labels are arbitrary, and a "faction" in the 110th is not
+by construction the same object as one in the 115th. Deciding how to match clusters
+across time, or whether to cluster the pooled data instead, is a real methodological
+choice and needs to be made deliberately rather than by default.
+
+**Redistricting.** District boundaries change each cycle. A historical map needs the
+shapefile matching each Congress, not one current set.
+
+**`.data_cache` has no eviction.** Carried over from the EU version: the cache is a
+process-level environment, so memory grows monotonically as users touch more Congresses
+and is only released when the worker restarts. With 13 Congresses instead of 4 this
+matters more than it did. Size worker counts accordingly.
+
+**Shiny is single-threaded per process.** A long-running UMAP or MCA call blocks every
+other session on the same worker. More RAM prevents crashes, not queueing. The lever is
+the number of worker processes.
+
+---
+
+## Layout
+
+```
+ui.R, server.R              the application
+R/                          seating geometry and helpers
+data/                       derived .rds / .qs, one file per Congress per chamber
+docs/                       landing page served by GitHub Pages
+scripts/build_us_data.R     pulls from Voteview and writes data/
+scripts/                    other build and dev helpers
+Dockerfile                  container build
+```
+
+Conventions carried over from the EU version: dev and build scripts live in `scripts/`
+and never at the root; the repository root stays minimal; static assets in `www/`;
+the landing page is independent of the app host so the app can move without breaking
+any published URL.
+
+---
+
+## Deployment
+
+Same pattern as the EU version, which is proven:
+
+- landing page: `docs/` on GitHub Pages, custom domain `parliamentlab.com`
+- app: separate host, currently Posit Connect Cloud for the EU version
+- the landing page's main button is the only place the app URL appears, so changing
+  hosts is a one-line edit and never invalidates a citation
+
+---
+
+## Status
+
+Decided: period, pull range, Voteview as source, DW-NOMINATE consumed not recomputed,
+separate repository, data pulled not bundled.
+
+Open: chamber scope; how to isolate intra-party structure (cluster within party, or
+residualise the first dimension first); how to match clusters across Congresses;
+whether a companion paper runs in parallel;
+release timing (US midterms 3 November 2026 as a publicity window, not a deadline, since
+the content is historical and does not go stale).
