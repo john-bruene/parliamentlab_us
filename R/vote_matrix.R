@@ -14,6 +14,11 @@ CAST_YEA <- c(1L, 2L, 3L)   # Yea, Paired Yea, Announced Yea
 CAST_NAY <- c(4L, 5L, 6L)   # Announced Nay, Paired Nay, Nay
 CAST_ABSTAIN <- c(0L, 7L, 8L, 9L)  # Not a member, Present (x2), Not Voting
 
+# ICPSR state codes for DC (55) and the territories (92-96), whose House
+# delegates cannot vote on final passage. Identified by state_icpsr because
+# state_abbrev and district_code are not coded consistently across Congresses.
+DELEGATE_STATE_ICPSR <- c(55L, 92L, 93L, 94L, 95L, 96L)
+
 
 #' Recode Voteview cast codes to a numeric vote.
 #'
@@ -105,13 +110,28 @@ rollcall_margins <- function(mat) {
 #' @return A list with the vote matrix, member table, roll-call table, the two
 #'   diagnostic tables, and a provenance record.
 build_congress <- function(congress, chamber, nay_value = 0,
-                           cache_dir = ".data_cache", refresh = FALSE) {
+                           cache_dir = ".data_cache", refresh = FALSE,
+                           drop_delegates = TRUE) {
   vv_log("building %s, Congress %d", chamber, congress)
 
   members <- vv_members(congress, chamber, cache_dir, refresh)
   rollcalls <- vv_rollcalls(congress, chamber, cache_dir, refresh)
   votes <- vv_votes(congress, chamber, cache_dir, refresh)
   parties <- vv_parties(congress, chamber, cache_dir, refresh)
+
+  # Non-voting delegates are dropped from every Congress, including those where
+  # they are present. Their voting rights were granted and repealed with changes
+  # in House control, so they appear in Congresses 103, 110, 111 and 116-119 and
+  # are absent from the rest. Keeping them would make the chamber's membership
+  # definition inconsistent along the time axis, which is the axis the whole
+  # project turns on. See CLAUDE.md, "Status".
+  if (drop_delegates) {
+    n_delegates <- sum(members$state_icpsr %in% DELEGATE_STATE_ICPSR)
+    if (n_delegates > 0L) {
+      members <- members[!state_icpsr %in% DELEGATE_STATE_ICPSR]
+      vv_log("  dropped %d non-voting delegate(s)", n_delegates)
+    }
+  }
 
   # Voteview records presidential positions on roll calls inside the votes file
   # (ICPSR 99912 and similar, chamber "President" in the member table). They are
