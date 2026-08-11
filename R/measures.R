@@ -7,10 +7,14 @@
 #   inclusion threshold acts on.
 #
 #   Score-based measures are computed from Voteview's published NOMINATE
-#   scores. Those scores are estimated by Voteview over the full roll-call
-#   record and cannot be recomputed here without re-running a scaling model,
-#   which CLAUDE.md rules out. They therefore do NOT move with the threshold,
-#   and serve as the fixed reference the vote-based series is judged against.
+#   scores. Those are estimated upstream over that Congress's full roll-call
+#   record, so filtering roll calls here cannot change them. They therefore do
+#   NOT move with the threshold, and serve as the fixed reference the
+#   vote-based series is judged against. Fitting a separate agenda-filtered
+#   scaling to make them move is deferred, not ruled out; see CLAUDE.md.
+#
+# Verified against Voteview's documentation: nominate_dim1 is static across a
+# member's career, nokken_poole_dim1 is estimated per Congress.
 #
 # All measures are per Congress per chamber. Nothing is matched across
 # Congresses; the time series is carried by these distributional quantities.

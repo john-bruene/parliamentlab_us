@@ -45,10 +45,33 @@ turns out too flat to carry a narrative, the earlier Congresses are already on d
 | Census TIGER/Line | district shapefiles, per redistricting cycle | census.gov |
 | Congress.gov API | bill metadata, sponsors, subjects | free API key |
 
-**Decided: DW-NOMINATE is consumed, never recomputed.** Voteview publishes the scores and
-maintains them. The EU version had to run W-NOMINATE because no published estimates
-existed for the European Parliament. That does not apply here, and recomputing would
-only introduce a divergence from the reference series everyone else uses.
+**Decided: the published scores are the reference series, never re-estimated.** Voteview
+publishes and maintains them. The EU version had to run W-NOMINATE because no published
+estimates existed for the European Parliament. That does not apply here, and republishing
+a rival series would only diverge from the one everyone else cites.
+
+This does not forbid a *separate*, clearly labelled scaling fitted to a filtered agenda as
+a sensitivity object. That is deferred, not ruled out: it costs a few hours of batch
+precompute (roughly 700 fits across the Congress-by-threshold grid) and is only worth
+paying once the interface shows whether the fixed-score panels feel inert beside the
+moving ones. The measure layer already keys on the threshold, so adding it later needs no
+rework.
+
+**Verified against Voteview documentation (August 2026):**
+
+- `nominate_dim1` is static across a member's whole career; `nokken_poole_dim1` treats
+  each Congress as separate. Confirmed in the members data documentation and by
+  measuring within-member variance, which is exactly zero for DW-NOMINATE.
+- Cast codes 1/2/3 are Yea, 4/5/6 Nay, 7/8 Present, 9 Not Voting, 0 not a member.
+- Presidential positions are carried in the chamber vote files.
+- **Voteview's own polarization series uses `nominate_dim1`**, the static score. Since it
+  cannot change within a member, that canonical series moves only through replacement.
+  Carrying both variants therefore shows something the reference chart structurally
+  cannot.
+- The documentation does not state whether Nokken-Poole is comparable across Congresses.
+  Its per-Congress spread rises 0.392 to 0.490 and tracks the static score's almost
+  exactly, so it is not being renormalised per Congress. That is inference from the data,
+  not a documented guarantee, and belongs in a footnote of any write-up.
 
 **Decided: data is pulled, not bundled.** The EU repository ships 135 MB of raw files
 because VoteWatch Europe shut down in 2022 and the sources would otherwise be
