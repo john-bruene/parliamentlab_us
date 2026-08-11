@@ -149,10 +149,36 @@ Same pattern as the EU version, which is proven:
 ## Status
 
 Decided: period, pull range, Voteview as source, DW-NOMINATE consumed not recomputed,
-separate repository, data pulled not bundled.
+separate repository, data pulled not bundled, bulk CSV access, both chambers pulled.
 
-Open: chamber scope; how to isolate intra-party structure (cluster within party, or
-residualise the first dimension first); how to match clusters across Congresses;
-whether a companion paper runs in parallel;
-release timing (US midterms 3 November 2026 as a publicity window, not a deadline, since
-the content is historical and does not go stale).
+**Decided: the methodological choices are the interface, not hidden defaults.** This is a
+tool for research decision making, so where a real choice exists the user makes it and
+sees the consequence. That principle settles several of the items below by turning them
+into controls rather than into positions the project has to take.
+
+**Decided: both NOMINATE variants are offered, Nokken-Poole is the default.** The two are
+not interchangeable, and the difference between them is itself a result. DW-NOMINATE is
+constant per member across their whole career, so any chamber-level trend in it can only
+come from members being replaced. Nokken-Poole re-estimates each member in each Congress,
+so its trend carries replacement *and* sitting members changing. Shown together, the gap
+between the two series separates the two mechanisms.
+
+**Decided: non-voting delegates are dropped from every Congress.** They appear only in
+103, 110, 111 and 116-119, because their voting rights were granted and repealed with
+changes in House control. Keeping them would make the chamber's membership definition
+change along the time axis for reasons unrelated to behaviour.
+
+**Decided: intra-party structure offers both routes.** Cluster within party, and
+residualise the first dimension then cluster, are both exposed as user choices rather
+than one being chosen for the user. They answer different questions: the first asks what
+types exist inside each party, the second additionally allows cross-party blocs to appear.
+
+**Decided: no cluster matching across Congresses.** Analysis is split by Congress and
+clusters are not linked across terms. Temporal evolution is carried instead by
+chamber-level distributional measures, which are comparable across Congresses without
+needing labels to be matched.
+
+Open: which distributional measures carry the time series, and how they are protected
+against the roll-call composition artefact, which bears on them directly; whether a
+companion paper runs in parallel; release timing (US midterms 3 November 2026 as a
+publicity window, not a deadline, since the content is historical and does not go stale).
