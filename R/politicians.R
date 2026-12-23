@@ -22,15 +22,38 @@ member_plot <- function(data, x, y, color, palette = NULL, title = NULL,
   p
 }
 
-# ggplot -> plotly, with the click wired up and the zoom tools out of the way
-clickable <- function(p, legend = TRUE) {
+# Set by www/mobile.js
+on_phone <- function() {
+  session <- shiny::getDefaultReactiveDomain()
+  !is.null(session) && identical(session$input$phone, "yes")
+}
+
+# ggplot -> plotly, with the click wired up and the zoom tools out of the way.
+# On a phone the titles shrink and the legend moves below, so the points get the width.
+clickable <- function(p, legend = TRUE, phone = on_phone()) {
   g <- if (inherits(p, "plotly")) p else plotly::ggplotly(p, tooltip = "text")
   g <- plotly::layout(g, showlegend = legend, dragmode = FALSE,
                       xaxis = list(fixedrange = TRUE), yaxis = list(fixedrange = TRUE),
                       hoverlabel = list(align = "left"))
+  if (phone && !inherits(p, "plotly"))
+    g <- plotly::layout(g, title = list(font = list(size = 15)), margin = list(l = 45, r = 8),
+                        xaxis = list(title = list(font = list(size = 12))),
+                        yaxis = list(title = list(font = list(size = 12))),
+                        legend = list(orientation = "h", x = 0, y = -0.3, font = list(size = 11), title = list(text = "")))
   g <- plotly::config(g, displayModeBar = FALSE, scrollZoom = FALSE)
   htmlwidgets::onRender(g, "function(el) {
+    // Scrolling past a chart with a finger is not a click, and neither is the
+    // mouse click that a touch screen sends after a tap it has already reported.
+    var from = null, swiped = false, last = 0;
+    el.addEventListener('touchstart', function(e) { from = e.touches[0]; swiped = e.touches.length > 1; }, {capture: true, passive: true});
+    el.addEventListener('touchmove', function(e) {
+      var t = e.touches[0];
+      if (from && Math.abs(t.clientX - from.clientX) + Math.abs(t.clientY - from.clientY) > 10) swiped = true;
+    }, {capture: true, passive: true});
+    el.addEventListener('pointerdown', function(e) { if (e.pointerType === 'mouse') swiped = false; }, true);
     el.on('plotly_click', function(e) {
+      if (swiped || Date.now() - last < 600) return;
+      last = Date.now();
       var pt = e.points[0], k = pt.data.key;
       if (Array.isArray(k)) k = k[pt.pointNumber];
       if (Array.isArray(k)) k = k[0];
@@ -40,23 +63,23 @@ clickable <- function(p, legend = TRUE) {
 }
 
 # A histogram in which every member is one square. Same shape as a bar chart,
-# but each square is somebody.
-member_histogram <- function(data, var, label, palette = PARTY_COLORS, bins = 44) {
+# but each square is somebody. `width` is the room for the bars in pixels.
+member_histogram <- function(data, var, label, palette = PARTY_COLORS, bins = 44, width = 600) {
   d <- data[is.finite(as.numeric(data[[var]])), , drop = FALSE]
   if (!nrow(d)) return(NULL)
   v <- as.numeric(d[[var]])
   r <- range(v)
-  width <- if (diff(r) > 0) diff(r) / bins else 1
+  step <- if (diff(r) > 0) diff(r) / bins else 1
   # Whole-number measures (age) get whole-number bins
-  if (all(v == round(v)) && diff(r) <= 90) width <- max(1, round(width))
-  d$bin <- r[1] + (floor((v - r[1]) / width + 1e-9) + 0.5) * width
+  if (all(v == round(v)) && diff(r) <= 90) step <- max(1, round(step))
+  d$bin <- r[1] + (floor((v - r[1]) / step + 1e-9) + 0.5) * step
   d <- d[order(d$bin, match(d$Party, names(palette)), v), ]
   d$row <- stats::ave(d$bin, d$bin, FUN = seq_along)
   d$tip <- sprintf("<b>%s</b><br>%s, %s<br>%s: %s", d$Name, d$Party, d$District, label,
                    format(round(as.numeric(d[[var]]), 2), trim = TRUE))
   plotly::plot_ly(d, x = ~bin, y = ~row, color = ~factor(Party, names(palette)), colors = palette,
                   key = ~bioguide, text = ~tip, hoverinfo = "text", type = "scatter", mode = "markers",
-                  marker = list(symbol = "square", size = max(3, min(9, 330 / max(d$row))),
+                  marker = list(symbol = "square", size = max(3, min(9, 330 / max(d$row), width / bins)),
                                 line = list(width = 0.5, color = "white"))) |>
     plotly::layout(xaxis = list(title = label, zeroline = FALSE),
                    yaxis = list(title = "Number of members", zeroline = FALSE, rangemode = "tozero"),

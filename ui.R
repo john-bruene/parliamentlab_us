@@ -15,6 +15,10 @@ shinyUI(fluidPage(
 
   tags$head(
     tags$link(rel = "icon", type = "image/svg+xml", href = "favicon.svg"),
+    # On the iPhone home screen
+    tags$link(rel = "apple-touch-icon", href = "apple-touch-icon.png"),
+    tags$meta(name = "apple-mobile-web-app-title", content = "ParliamentLab"),
+    tags$meta(name = "theme-color", content = "#f7f7f7"),
 
     # Meta description and social preview cards (used when the link is
     # shared on social media, in chat apps, or indexed by search engines)
@@ -65,12 +69,12 @@ shinyUI(fluidPage(
 
     /* Sticker on the front page that points to the EU version. Sits over the empty
        right end of the header where there is room, above the text where not. */
-    .eu-sticker { display: block; width: 150px; margin: 10px auto; border-radius: 50%; transform: rotate(10deg);
+    .eu-sticker { display: block; width: 125px; margin: 10px auto; border-radius: 50%; transform: rotate(10deg);
                   filter: drop-shadow(0 4px 9px rgba(10,30,80,.3)); transition: transform .2s ease; }
     .eu-sticker:hover { transform: rotate(3deg) scale(1.06); }
     .eu-sticker:focus-visible { outline: 3px solid #17356B; outline-offset: 4px; }
     .eu-sticker img { display: block; width: 100%; }
-    @media (min-width: 1200px) { .eu-sticker { position: absolute; top: 6px; right: 34px; margin: 0; z-index: 1001; } }
+    @media (min-width: 1200px) { .eu-sticker { position: absolute; top: 14px; right: 40px; margin: 0; z-index: 1001; } }
     @media (prefers-reduced-motion: reduce) { .eu-sticker { transition: none; } }
 
     /* Politician card */
@@ -92,6 +96,11 @@ shinyUI(fluidPage(
     .shiny-spinner-output-container { min-height: 60px; }
   ")),
                   
+
+  # Phone layout, see the two files in www/. The field tells server.R about it.
+  tags$link(rel = "stylesheet", href = "mobile.css"),
+  tags$div(style = "display:none;", textInput("phone", NULL)),
+  tags$script(src = "mobile.js"),
 
   titlePanel("ParliamentLab: A Cluster Analysis of Voting Behavior in the US Congress"),
 
@@ -133,7 +142,7 @@ shinyUI(fluidPage(
                         tags$a(class = "eu-sticker", href = "https://parliamentlab.eu", target = "_blank",
                                tags$img(src = "eu_sticker.svg", alt = "Looking for Europe? See the EU version of ParliamentLab")),
                         
-                        fluidRow(column(
+                        fluidRow(class = "home-top", column(
                           
                           br(),
                           tags$img(src="parliamentlab_hex.png",width="180px",height="auto",alt="ParliamentLab hex sticker"),width=2),
@@ -172,10 +181,22 @@ shinyUI(fluidPage(
                         tags$style(".fa-clipboard-list {color:#E87722}"),
                         h3(p("How to Use this App", icon("clipboard-list", lib = "font-awesome"), style = "color:black;text-align:center")),
                     
-                        tags$img(src="explanation.png", alt="How to use this app: guided mode works from left to right with default settings, expert mode changes settings and re-runs the analysis.",
+                        tags$img(class="desktop-only", src="explanation.png", alt="How to use this app: guided mode works from left to right with default settings, expert mode changes settings and re-runs the analysis.",
                                  width="1000px", 
                                  height="auto", 
                                  style="max-width: 100%; display: block; margin-left: auto; margin-right: auto;"),
+                        # The same in words, because the picture is too small to read on a phone
+                        div(class = "phone-only",
+                            div(class = "phone-guide", style = "background:#c5f0c5;", h4("Guided Mode"),
+                                tags$ul(tags$li("Work through the steps at the bottom from ", strong("left to right")),
+                                        tags$li("Keep all checkboxes at the ", strong("default value")),
+                                        tags$li("Only tap the ", strong("green and blue"), " buttons"),
+                                        tags$li("Check out the Glossary for help"))),
+                            div(class = "phone-guide", style = "background:#cdeefc;", h4("Expert Mode"),
+                                tags$ul(tags$li("Jump between ", strong("multiple"), " steps"),
+                                        tags$li("Use the ", strong("sliders"), " and change settings"),
+                                        tags$li("Tap the ", strong("grey buttons"), " to run more analyses (takes more time)"),
+                                        tags$li(strong("Download"), " the data yourself")))),
 
                         
                         #     fluidRow(column(DT::dataTableOutput("RawData"),
@@ -488,7 +509,7 @@ shinyUI(fluidPage(
                                          tags$b("Active Congress: "),
                                          textOutput("selected_period_label", inline = TRUE),
                                          tags$span(style="color:#666; font-size:12px; display:block; margin-top:3px;",
-                                                   "Change using the bar above the navigation tabs.")
+                                                   "Change it in the bar at the top of the page.")
                                        ),
 
                                        p("Choose one or more datasets to combine. Each dataset offers unique information:"),
@@ -508,7 +529,7 @@ shinyUI(fluidPage(
                                        br(),
                                        
                                        # Preview message
-                                       p("Pick the sources and press Generate Dataset. A preview of the merged table appears on the right.")
+                                       p("Pick the sources and press Generate Dataset. A preview of the merged table then appears.")
                                      ),
                                      
                                      mainPanel(
@@ -764,7 +785,7 @@ shinyUI(fluidPage(
                    column(width = 2),
                    column(
                      h4("Exploratory Analysis"),
-                     p("Before looking for groups, look at the members. Pick a measure on the left, and the page shows how it is spread across the two parties and across the states. Then scroll down to the seating plan for the balance of power."),
+                     p("Before looking for groups, look at the members. Pick a measure, and the page shows how it is spread across the two parties and across the states. Then scroll down to the seating plan for the balance of power."),
                      width = 8, style = "background-color:lavender; border-radius: 10px; padding:15px;"
                    )
                  ),
@@ -835,12 +856,13 @@ shinyUI(fluidPage(
                  tags$style(".glyphicon-user {color:#E87722}"),
                  h3(p(em("The Balance of Power "),icon("user",lib = "glyphicon"),style="color:black;text-align:center")),
                  br(),
-                 sidebarLayout(
+                 div(class = "seating", sidebarLayout(
 
                    sidebarPanel(
-                     h4("Politician Details"),
-                     uiOutput("politicianDetails"),
-                     hr(),
+                     div(class = "seat-details",
+                         h4("Politician Details"),
+                         uiOutput("politicianDetails"),
+                         hr()),
                      shinyBS::bsCollapse(
                        id = "filtersAccordion",  # Unique ID for the collapse panel
                        open = "Filter Politicians",  # Default open panel
@@ -880,7 +902,7 @@ shinyUI(fluidPage(
                      
                      
                      
-                   )
+                   ))
                ),
                
                
@@ -905,6 +927,7 @@ shinyUI(fluidPage(
                               style = "color:black;text-align:justify"),
                             
                             a(
+                              class = "swipe", style = "display:block;",
                               tags$img(src = "pipeline5.png", width = "100%", height = "auto"),
                               target = "_blank"
                             ),
@@ -1016,7 +1039,7 @@ shinyUI(fluidPage(
                                          tags$b("Active Congress: "),
                                          textOutput("selected_period_label2", inline = TRUE),
                                          tags$span(style="color:#666; font-size:12px; display:block; margin-top:3px;",
-                                                   "Change using the bar above the navigation tabs.")
+                                                   "Change it in the bar at the top of the page.")
                                        ),
                                        
                                        # Who is compared with whom (UMAP and MCA)
@@ -1254,7 +1277,7 @@ shinyUI(fluidPage(
                                        h3(p('Clustering Output', style = "color:salmon; text-align:center")),
                                        
                                        h4("Try different clustering techniques"),
-                                       p("On the left the map you picked, colored by party. On the right the same map, colored by the clusters. Clusters are numbered from left to right. Click any point to see who it is."),
+                                       p("First the map you picked, colored by party, then the same map, colored by the clusters. Clusters are numbered from left to right. Click any point to see who it is."),
                                        
                                        fluidRow(
                                          column(width = 6, plotlyOutput("finalClusterPlot")),

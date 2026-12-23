@@ -195,6 +195,10 @@ change along the time axis for reasons unrelated to behaviour.
 **Decided: intra-party structure offers both routes.** K-Means on the shared NOMINATE map,
 and UMAP or MCA with "Compare members with: their own party only" in Step 4.
 
+**Decided: one app for desktop and phone.** The phone layout lives in `www/mobile.css` and
+`www/mobile.js`, applies below 768px, and must not change the desktop version. Check both the House
+and the Senate at 390px after touching a chart: the Senate has a third party in its labels.
+
 **Decided: no cluster matching across Congresses.** Analysis is split by Congress and
 clusters are not linked across terms. Temporal evolution is carried instead by
 chamber-level distributional measures, which are comparable across Congresses without

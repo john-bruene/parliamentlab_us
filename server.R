@@ -101,6 +101,10 @@ shinyServer(function(input, output, session) {
   })
   chamber_name <- reactive(if (startsWith(selected_term(), "H")) "House" else "Senate")
   data_react   <- reactive(load_term(selected_term()))
+  # Set by www/mobile.js. Phones get the same charts, drawn for a narrow screen.
+  is_phone     <- reactive(on_phone())
+  position_label <- reactive(if (is_phone()) "Liberal  <  position  >  Conservative"
+                             else "More liberal  <  voting position  >  More conservative")
 
   # ── Who is that? ───────────────────────────────────────────────────────────
   # One handler for every chart in the app.
@@ -130,7 +134,7 @@ shinyServer(function(input, output, session) {
   # Shows a placeholder until the first clustering run
   output$clusterPlot <- renderPlotly({
     obj <- clusterPlotObject()
-    if (is.null(obj)) return(clickable(placeholder_plot("Select a clustering method on the left\nand press Run"), legend = FALSE))
+    if (is.null(obj)) return(clickable(placeholder_plot("Select a clustering method\nand press Run"), legend = FALSE))
     clickable(obj)
   })
 
@@ -467,20 +471,21 @@ shinyServer(function(input, output, session) {
       group_by(Party) %>%
       summarise(Average = mean(value, na.rm = TRUE), Lowest = min(value, na.rm = TRUE),
                 Highest = max(value, na.rm = TRUE), Members = n())
-    num <- function(name) colDef(name = name, format = colFormat(digits = 2), minWidth = 70)
+    num <- function(name) colDef(name = name, format = colFormat(digits = 2), minWidth = 56)
     reactable(s, bordered = TRUE, striped = TRUE, highlight = TRUE, pagination = FALSE,
               columns = list(
-                Party = colDef(minWidth = 110, style = function(value)
+                Party = colDef(minWidth = 86, style = function(value)
                   list(fontWeight = "bold", color = PARTY_COLORS[[as.character(value)]])),
-                Average = num("Average"), Lowest = num("Lowest"), Highest = num("Highest"), Members = colDef(minWidth = 70)),
+                Average = num("Average"), Lowest = num("Lowest"), Highest = num("Highest"), Members = colDef(minWidth = 62)),
               theme = reactableTheme(backgroundColor = "white", borderColor = "#bbb", cellPadding = "5px"))
   })
 
   ##### HISTOGRAM #####
   output$partyHistogram <- renderPlotly({
     v <- explo_var()
-    label <- if (v$name %in% c("NP1", "DW1")) "More liberal  <  voting position  >  More conservative" else v$label
-    clickable(member_histogram(explo_data(), v$name, label, bins = if (chamber_name() == "House") 44 else 26))
+    label <- if (v$name %in% c("NP1", "DW1")) position_label() else v$label
+    clickable(member_histogram(explo_data(), v$name, label, width = if (is_phone()) 280 else 600,
+                               bins = if (is_phone()) 32 else if (chamber_name() == "House") 44 else 26))
   })
 
   ##### MAP #####
@@ -555,7 +560,8 @@ shinyServer(function(input, output, session) {
     title <- switch(mapping,
       NOMINATE = if (cols[1] == "DW1") "NOMINATE, whole career" else "NOMINATE, this Congress",
       MCA = "Multiple Correspondence Analysis (MCA)", UMAP = "UMAP")
-    axes <- if (mapping == "NOMINATE") c("More liberal  <  first dimension  >  More conservative", "Second dimension")
+    axes <- if (mapping == "NOMINATE") c(if (is_phone()) "Liberal  <  first dimension  >  Conservative"
+                                         else "More liberal  <  first dimension  >  More conservative", "Second dimension")
             else paste(mapping, 1:2)
     if (map_suffix() == "_in" && mapping != "NOMINATE") title <- paste0(title, ", each party on its own")
     palette <- if (colorless) setNames(rep("black", length(PARTY_COLORS)), names(PARTY_COLORS)) else PARTY_COLORS
@@ -937,7 +943,7 @@ shinyServer(function(input, output, session) {
     res <- robust_results()
     if (is.null(res)) {
       return(div(class = "info-callout",
-                 p("Pick the settings on the left and press ",
+                 p("Pick the settings and press ",
                    strong("Run the Stress Test"),
                    ". The app repeats your last clustering with different settings and on reshuffled data to see whether the clusters hold up.")))
     }
@@ -1106,7 +1112,7 @@ shinyServer(function(input, output, session) {
                           if (by_party) PARTY_COLORS else group_colors, size = 2.4,
                           title = paste("Congressional votes,", input$clusters, "groups"),
                           xlab = "Dimension 1 (liberal to conservative)",
-                          ylab = "Dimension 2 (anti-establishment to establishment)"))
+                          ylab = if (is_phone()) "Dim. 2 (anti- to pro-establishment)" else "Dimension 2 (anti-establishment to establishment)"))
   })
 
 
@@ -1282,7 +1288,7 @@ shinyServer(function(input, output, session) {
     data <- data[order(SEAT_ORDER[data$Party], coalesce(data$NP1, data$DW1)), ]
     n <- nrow(data)
     seats <- parliament_data_local(data[c("Name", "bioguide", "Party", "District")],
-                                   parl_rows = min(12, 5 + n %/% 100), party_seats = rep(1, n))
+                                   parl_rows = if (is_phone() && n > 200) 12 else min(12, 5 + n %/% 100), party_seats = rep(1, n))
     seats$Party <- factor(seats$Party, names(SEAT_ORDER))
     seats$on <- seats$bioguide %in% filteredData()$bioguide
     seats$fill <- ifelse(seats$on, PARTY_COLORS[as.character(seats$Party)], "#e3e3e3")
@@ -1290,20 +1296,24 @@ shinyServer(function(input, output, session) {
     count <- table(seats$Party[seats$on])
     count <- count[count > 0]
     label <- paste(sprintf("<span style='color:%s'><b>%d</b> %s</span>", PARTY_COLORS[names(count)], count, names(count)),
-                   collapse = "     ")
+                   collapse = if (is_phone()) "   " else "     ")
     plot_ly(seats, x = ~x, y = ~y, key = ~bioguide, text = ~tip, hoverinfo = "text",
             type = "scatter", mode = "markers",
-            marker = list(size = if (n > 200) 11 else 19, color = seats$fill, line = list(width = 0.5, color = "white"))) %>%
+            marker = list(size = if (is_phone()) (if (n > 200) 8 else 16) else if (n > 200) 11 else 19, color = seats$fill, line = list(width = 0.5, color = "white"))) %>%
       plotly::layout(
         xaxis = list(visible = FALSE), yaxis = list(visible = FALSE, scaleanchor = "x", range = c(-0.16, 1.03) * max(seats$y)),
         margin = list(l = 0, r = 0, t = 10, b = 10),
-        annotations = list(x = 0, y = -0.05 * max(seats$y), text = label, showarrow = FALSE, yanchor = "top", font = list(size = 18))) %>%
+        annotations = list(x = 0, y = -0.05 * max(seats$y), text = label, showarrow = FALSE, yanchor = "top",
+                           font = list(size = if (is_phone() && length(count) > 2) 13 else 18))) %>%
       clickable(legend = FALSE)
   })
 
   # The clicked seat opens beside the chamber
   seat <- reactiveVal(NULL)
-  observeEvent(input$seat_click, seat(input$seat_click))
+  observeEvent(input$seat_click, {
+    seat(input$seat_click)
+    if (is_phone()) open_politician(input$seat_click)   # no room beside the chamber
+  })
   observeEvent(selected_term(), seat(NULL))
   observeEvent(input$seat_more, open_politician(seat()))
 
@@ -1386,7 +1396,7 @@ shinyServer(function(input, output, session) {
         column(
           width = 8, align = "left",
           h4("Color a specific party"),
-          fluidRow(lapply(names(PARTY_COLORS), function(party) column(
+          fluidRow(class = "party-buttons", lapply(names(PARTY_COLORS), function(party) column(
             width = 3,
             actionButton(paste0("highlight_", party), party,
                          style = paste0("background:", PARTY_COLORS[[party]], "; color:white; width:100%;"))))),
@@ -1446,7 +1456,7 @@ shinyServer(function(input, output, session) {
       fluidRow(column(
         width = 10, offset = 1,
         h3("Overview of All Clusters"),
-        p("Open a row to see who is in the cluster and who is most active.", style = "color: #666;"))),
+        p("Open a row to see who is in the cluster and who is most active.", tags$span(class = "phone-only", "Swipe the table sideways for more."), style = "color: #666;"))),
       fluidRow(column(width = 12, reactableOutput("clusterComparisonTable"))),
       br(), br()
     )
@@ -1512,7 +1522,7 @@ shinyServer(function(input, output, session) {
 
   output$clusterPlots <- renderUI({
     ids <- names(clusterGeomCache())
-    div(class = "container-fluid", fluidRow(lapply(ids, function(id)
+    div(class = "container-fluid", fluidRow(class = "cluster-grid", lapply(ids, function(id)
       div(class = "col-lg-4 col-md-6",
           girafeOutput(paste0("clusterPlot_", id), width = "100%", height = "320px")))))
   })
@@ -1551,7 +1561,8 @@ shinyServer(function(input, output, session) {
           scale_fill_identity() + scale_alpha_identity() +
           coord_equal() + theme_void() +
           labs(title = paste("Cluster", cname), subtitle = paste(nrow(d), "members")) +
-          theme(plot.title = element_text(size = 17, face = "bold"), plot.subtitle = element_text(size = 13, color = "#666666"))
+          theme(plot.title = element_text(size = if (is_phone()) 30 else 17, face = "bold"),
+                plot.subtitle = element_text(size = if (is_phone()) 24 else 13, color = "#666666"))
         girafe(ggobj = p, width_svg = 5, height_svg = 5,
                options = list(opts_toolbar(hidden = c("selection", "zoom", "misc")), opts_selection(type = "none"),
                               opts_hover(css = "stroke:#000;stroke-width:2;cursor:pointer;")))
@@ -1570,8 +1581,8 @@ shinyServer(function(input, output, session) {
     p <- member_plot(data, "NP1", "Row", "Party", PARTY_COLORS, size = 1.5) +
       geom_segment(data = mid, aes(x = m, xend = m, y = Row - 0.36, yend = Row + 0.36), inherit.aes = FALSE,
                    color = "black", linewidth = 1) +
-      scale_y_reverse(breaks = seq_along(lev), labels = paste("Cluster", lev), minor_breaks = NULL) +
-      labs(x = "More liberal  <  voting position  >  More conservative", y = NULL)
+      scale_y_reverse(breaks = seq_along(lev), labels = if (is_phone()) lev else paste("Cluster", lev), minor_breaks = NULL) +
+      labs(x = position_label(), y = NULL)
     clickable(p, legend = FALSE)
   })
 
@@ -1601,8 +1612,12 @@ shinyServer(function(input, output, session) {
                        line = list(color = pal[i]), marker = list(color = pal[i]), hoverinfo = "text",
                        text = sprintf("Cluster %s<br>%s: %.0f%% yea", rownames(means)[i], use, 100 * raw)[c(seq_along(use), 1)])
     }
+    # Two-word topics on two lines, or the circle has no room left on a phone
+    axis_names <- if (is_phone()) gsub(" ", "<br>", use) else use
     fig %>%
-      plotly::layout(polar = list(radialaxis = list(range = c(0, 1), showticklabels = FALSE)),
+      plotly::layout(dragmode = FALSE, margin = if (is_phone()) list(l = 62, r = 62),
+                     polar = list(radialaxis = list(range = c(0, 1), showticklabels = FALSE),
+                                  angularaxis = list(tickvals = use, ticktext = axis_names)),
                      legend = list(orientation = "h", x = 0.5, xanchor = "center", y = -0.15)) %>%
       config(displayModeBar = FALSE)
   })
@@ -1643,7 +1658,8 @@ shinyServer(function(input, output, session) {
     ggplot(d, aes(Year, median, color = Party)) +
       geom_ribbon(data = d[d$Score == "NP1", ], aes(ymin = lo, ymax = hi, fill = Party), alpha = 0.13, color = NA) +
       geom_vline(xintercept = now, color = "grey60") +
-      annotate("text", x = now, y = Inf, label = paste0(input$congress, "th"), vjust = 1.4, hjust = -0.15, color = "grey40") +
+      annotate("text", x = now, y = Inf, label = paste0(input$congress, "th"), vjust = 1.4,
+               hjust = if (is_phone() && now > 2015) 1.15 else -0.15, color = "grey40") +
       geom_line(aes(linetype = Score), linewidth = 1.1) +
       scale_color_manual(values = PARTY_COLORS, name = NULL, aesthetics = c("color", "fill")) +
       scale_linetype_manual(values = c(NP1 = "solid", DW1 = "dashed"), name = NULL,
@@ -1651,7 +1667,8 @@ shinyServer(function(input, output, session) {
       scale_x_continuous(breaks = seq(2001, 2025, 4), expand = expansion(add = c(0.5, 1.6))) +
       labs(x = NULL, y = "Liberal (-1) to conservative (+1)", caption = "Shaded: the middle 80% of each party.") +
       theme_minimal(base_size = 14) +
-      theme(legend.position = "top", legend.key.width = unit(1.4, "cm"), panel.grid.minor = element_blank())
+      theme(legend.position = "top", legend.key.width = unit(1.4, "cm"), panel.grid.minor = element_blank(),
+            legend.box = if (is_phone()) "vertical" else "horizontal", legend.margin = margin(0, 0, 0, 0))
   })
 
   # Overview table with waffle chart and most active members
@@ -1677,7 +1694,7 @@ shinyServer(function(input, output, session) {
       cluster_overview,
       highlight = TRUE, bordered = TRUE, striped = TRUE, fullWidth = TRUE, defaultPageSize = 12,
       columns = list(
-        Cluster = colDef(align = "center", minWidth = 70),
+        Cluster = colDef(align = "center", minWidth = 70, sticky = "left"),
         Cluster_Size = colDef(name = "Members", align = "center", minWidth = 80),
         Typical = colDef(name = "Typical Member", minWidth = 150),
         Dominant_Party = colDef(name = "Main Party", minWidth = 100, style = function(value)
@@ -1702,7 +1719,8 @@ shinyServer(function(input, output, session) {
           waffle_gg(parts = setNames(as.integer(counts), labels), rows = 10,
                     colors = setNames(PARTY_COLORS[names(counts)], labels),
                     title = paste("Party Composition in Cluster", cluster_id), legend_pos = "bottom") +
-            theme(axis.text = element_blank(), axis.title = element_blank(), panel.grid = element_blank())))
+            theme(axis.text = element_blank(), axis.title = element_blank(), panel.grid = element_blank()) +
+            if (is_phone()) theme(plot.title = element_text(size = 12))))
 
         output[[paste0("topActivists_", cluster_id)]] <- renderTable({
           cluster_data %>% arrange(desc(Activity_Index)) %>% head(5) %>%

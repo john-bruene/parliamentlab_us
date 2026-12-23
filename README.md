@@ -46,6 +46,14 @@ The bill archives in `.data_cache/billstatus/` can be deleted once they are pars
 
 **One row per person.** Someone who changed party during a term appears once, under the party they cast most of their votes with. Delegates without a vote on final passage are left out. Members who cast fewer than a quarter of the votes get no position, because a score from a handful of votes is noise.
 
+## On a phone
+
+There is one app, not two. Below 768 pixels `www/mobile.css` turns the steps into a tab bar at the
+bottom, keeps the Congress and chamber picker at the top, and stacks everything else. `www/mobile.js`
+tells the server that it is talking to a phone, and `on_phone()` in `R/politicians.R` then draws the
+charts for a narrow screen. A new chart should go through `clickable()`, which takes care of titles,
+legend and taps.
+
 ## Known gaps
 
 - The 107th Congress has no policy areas, so no topic scores and no radar chart, and its activity index rests on fewer counts.
