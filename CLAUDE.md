@@ -26,7 +26,7 @@ not drift, and it is recorded below.
 | --- | --- |
 | Period | 107th to 119th Congress, 2001 to present |
 | Data pulled | **from the 103rd Congress (1993)**, deliberately wider than the display range |
-| Chambers | OPEN: House only, or House and Senate |
+| Chambers | House and Senate |
 | Unit of analysis | one member per Congress, as in the EU version's one MEP per legislature |
 
 **Why the pull range is wider than the display range.** Rebuilding the data layer is the
@@ -43,7 +43,8 @@ turns out too flat to carry a narrative, the earlier Congresses are already on d
 | unitedstates/congress-legislators | bioguide IDs, terms, party, district | GitHub, public domain |
 | unitedstates/images | member portraits | GitHub, public domain |
 | Census TIGER/Line | district shapefiles, per redistricting cycle | census.gov |
-| Congress.gov API | bill metadata, sponsors, subjects | free API key |
+| GovInfo BILLSTATUS | bill sponsors, cosponsors, policy areas (108th on) | bulk zip, no key |
+| thelawmakers.org | bill counts for the 107th | Excel, no key |
 
 **Decided: the published scores are the reference series, never re-estimated.** Voteview
 publishes and maintains them. The EU version had to run W-NOMINATE because no published
@@ -128,11 +129,6 @@ choice and needs to be made deliberately rather than by default.
 **Redistricting.** District boundaries change each cycle. A historical map needs the
 shapefile matching each Congress, not one current set.
 
-**`.data_cache` has no eviction.** Carried over from the EU version: the cache is a
-process-level environment, so memory grows monotonically as users touch more Congresses
-and is only released when the worker restarts. With 13 Congresses instead of 4 this
-matters more than it did. Size worker counts accordingly.
-
 **Shiny is single-threaded per process.** A long-running UMAP or MCA call blocks every
 other session on the same worker. More RAM prevents crashes, not queueing. The lever is
 the number of worker processes.
@@ -142,13 +138,13 @@ the number of worker processes.
 ## Layout
 
 ```
-ui.R, server.R              the application
-R/                          seating geometry and helpers
-data/                       derived .rds / .qs, one file per Congress per chamber
-docs/                       landing page served by GitHub Pages
-scripts/build_us_data.R     pulls from Voteview and writes data/
-scripts/                    other build and dev helpers
-Dockerfile                  container build
+ui.R, server.R                 ported from the EU version, same steps, same order
+R/                             seating plan, scaling, member table, politician card
+data/<H|S><congress>_umap.rds  what the app reads: one row per member, X<n> per vote
+data/US_*.rds                  build input from Voteview, not read by the app
+docs/                          landing page served by GitHub Pages
+scripts/                       build pipeline, see README
+tests/testthat/                data contract and scaling tests
 ```
 
 Conventions carried over from the EU version: dev and build scripts live in `scripts/`
@@ -174,10 +170,15 @@ Same pattern as the EU version, which is proven:
 Decided: period, pull range, Voteview as source, DW-NOMINATE consumed not recomputed,
 separate repository, data pulled not bundled, bulk CSV access, both chambers pulled.
 
-**Decided: the methodological choices are the interface, not hidden defaults.** This is a
-tool for research decision making, so where a real choice exists the user makes it and
-sees the consequence. That principle settles several of the items below by turning them
-into controls rather than into positions the project has to take.
+**Decided: this is a clone of the EU app with US data (December 2026).** Not a new tool.
+`ui.R` and `server.R` are ports of the EU files; keep structure, step order and wording
+close to them. Expert settings belong in Step 4 beside the dimension-reduction settings,
+never in the header. The seating plan only shows the balance of power. Every politician in
+every chart is clickable and opens the same card (`open_politician()` in server.R).
+
+**Decided: K-Means on Nokken-Poole is the recommended clustering.** UMAP + HDBSCAN returns
+the two parties in nearly every term. The number of groups per term comes from a bootstrap
+(`scripts/precompute_all.R`), not from the silhouette, which always prefers the fewest.
 
 **Decided: both NOMINATE variants are offered, Nokken-Poole is the default.** The two are
 not interchangeable, and the difference between them is itself a result. DW-NOMINATE is
@@ -191,17 +192,18 @@ between the two series separates the two mechanisms.
 changes in House control. Keeping them would make the chamber's membership definition
 change along the time axis for reasons unrelated to behaviour.
 
-**Decided: intra-party structure offers both routes.** Cluster within party, and
-residualise the first dimension then cluster, are both exposed as user choices rather
-than one being chosen for the user. They answer different questions: the first asks what
-types exist inside each party, the second additionally allows cross-party blocs to appear.
+**Decided: intra-party structure offers both routes.** K-Means on the shared NOMINATE map,
+and UMAP or MCA with "Compare members with: their own party only" in Step 4.
 
 **Decided: no cluster matching across Congresses.** Analysis is split by Congress and
 clusters are not linked across terms. Temporal evolution is carried instead by
 chamber-level distributional measures, which are comparable across Congresses without
 needing labels to be matched.
 
-Open: which distributional measures carry the time series, and how they are protected
-against the roll-call composition artefact, which bears on them directly; whether a
-companion paper runs in parallel; release timing (US midterms 3 November 2026 as a
-publicity window, not a deadline, since the content is historical and does not go stale).
+**This folder is synced to iCloud.** With little disk space left, macOS offloads files and
+R then hangs while reading them. If the app will not start locally, that is the first thing
+to check (`ls -lO`, look for "dataless").
+
+Open: app host and address (the landing page button carries a guess), GitHub repository,
+who is credited as author of the US version, 226 members without a portrait, whether a
+companion paper runs in parallel.
