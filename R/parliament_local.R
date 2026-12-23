@@ -111,15 +111,8 @@ parliament_data_local <- function(election_data,
 #' Replaces ggparliament::geom_parliament_seats()
 #'
 #' Thin wrapper around geom_point(). All arguments forwarded to geom_point().
-#'
-#' Diverges from the EU copy: size is applied only when the caller has not
-#' supplied one. The EU version hardcodes it and forwards `...` as well, so
-#' passing a size there raises a duplicated-aesthetic warning. This project
-#' needs different seat sizes for a 445-seat House and a 100-seat Senate.
 geom_parliament_seats_local <- function(...) {
-  args <- list(...)
-  if (is.null(args$size)) args$size <- 2.5
-  do.call(geom_point, args)
+  geom_point(size = 2.5, ...)
 }
 
 

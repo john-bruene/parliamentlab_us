@@ -1,0 +1,15 @@
+.claude
+.git
+.Rproj.user
+.RData
+.Rhistory
+.DS_Store
+.data_cache
+parliamentlab
+parliamentlab_us.Rproj
+AGENTS.md
+CLAUDE.md
+scripts
+docs
+tests
+plan

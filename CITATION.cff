@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+title: "ParliamentLab US"
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - given-names: "John Frederic"
+    family-names: "Brüne"
+    affiliation: "University of Bologna; University of Göttingen"
+repository-code: "https://github.com/john-bruene/parliamentlab_us"
+url: "https://parliamentlab.com"
+abstract: >-
+  An interactive Shiny application for exploring roll-call voting behavior in
+  the US House and Senate from the 107th to the 119th Congress (2001 to 2026),
+  covering 1,506 members and 25,098 roll calls. Sister project of ParliamentLab,
+  which covers the European Parliament.
+keywords:
+  - US Congress
+  - roll-call votes
+  - NOMINATE
+  - clustering
+  - interactive visualization
+  - Shiny
+  - R
+license: MIT
+references:
+  - type: article
+    title: "ParliamentLab: An interactive application for exploring voting behavior in the European Parliament"
+    authors:
+      - given-names: "John Frederic"
+        family-names: "Brüne"
+      - given-names: "Sophie"
+        family-names: "Potts"
+      - given-names: "Elisabeth"
+        family-names: "Bergherr"
+    journal: "European Political Science"
+    year: 2026
+    doi: "10.1017/S1682098326100629"
