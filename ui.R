@@ -63,6 +63,16 @@ shinyUI(fluidPage(
     .js-plotly-plot .plotly .cursor-crosshair, .js-plotly-plot .plotly .cursor-pointer { cursor: pointer; }
     .click-hint { color: #666; font-size: 13px; margin: 4px 0 8px; }
 
+    /* Sticker on the front page that points to the EU version. Sits over the empty
+       right end of the header where there is room, above the text where not. */
+    .eu-sticker { display: block; width: 150px; margin: 10px auto; border-radius: 50%; transform: rotate(10deg);
+                  filter: drop-shadow(0 4px 9px rgba(10,30,80,.3)); transition: transform .2s ease; }
+    .eu-sticker:hover { transform: rotate(3deg) scale(1.06); }
+    .eu-sticker:focus-visible { outline: 3px solid #17356B; outline-offset: 4px; }
+    .eu-sticker img { display: block; width: 100%; }
+    @media (min-width: 1200px) { .eu-sticker { position: absolute; top: 6px; right: 34px; margin: 0; z-index: 1001; } }
+    @media (prefers-reduced-motion: reduce) { .eu-sticker { transition: none; } }
+
     /* Politician card */
     .pol-head { display: flex; gap: 18px; align-items: flex-start; }
     .pol-photo { width: 150px; border-radius: 4px; border: 1px solid #ddd; }
@@ -119,6 +129,9 @@ shinyUI(fluidPage(
 
   navbarPage("",
                tabPanel(icon("home"),
+
+                        tags$a(class = "eu-sticker", href = "https://parliamentlab.eu", target = "_blank",
+                               tags$img(src = "eu_sticker.svg", alt = "Looking for Europe? See the EU version of ParliamentLab")),
                         
                         fluidRow(column(
                           
