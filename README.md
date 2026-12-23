@@ -54,6 +54,11 @@ tells the server that it is talking to a phone, and `on_phone()` in `R/politicia
 charts for a narrow screen. A new chart should go through `clickable()`, which takes care of titles,
 legend and taps.
 
+## Deploy
+
+`Rscript scripts/deploy.R` uploads the last commit, plus the portraits, to Posit Connect Cloud. The
+landing page in `docs/` is served by GitHub Pages and updates with every push to `main`.
+
 ## Known gaps
 
 - The 107th Congress has no policy areas, so no topic scores and no radar chart, and its activity index rests on fewer counts.

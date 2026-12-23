@@ -214,6 +214,7 @@ authors wherever it is cited.
 **Decided: hosted at `parliamentlab.com`, set up like the EU version.** The domain serves the
 landing page from `docs/`; the app runs on Posit Connect Cloud (account `john-bruene`, app name
 `parliamentlab-us`), because GitHub Pages cannot run R. Portraits are not in git, so the app is
-deployed from a local folder that has them, not from GitHub.
+deployed with `scripts/deploy.R` from a local folder that has them, not from GitHub. The address
+with the app id on the landing page is permanent: if a nicer name is set at Posit, it redirects.
 
 Open: 226 members without a portrait, whether a companion paper runs in parallel.
