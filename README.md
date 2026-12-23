@@ -68,3 +68,9 @@ testthat::test_dir("tests/testthat")
 ```
 
 They check that every name the app looks up is spelled the way the data spell it, recompute attendance and loyalty from the raw votes, and compare the tallies with the official ones.
+
+## Author and license
+
+ParliamentLab US is developed by John F. Brüne and released under the MIT license. To cite it, see
+`CITATION.cff`. The article on the EU version is by John F. Brüne, Sophie Potts and Elisabeth
+Bergherr, *European Political Science* (2026), [doi:10.1017/S1682098326100629](https://doi.org/10.1017/S1682098326100629).

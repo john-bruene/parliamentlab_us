@@ -269,6 +269,7 @@ shinyUI(fluidPage(
 
                         
                         hr(),
+                        p("ParliamentLab US is developed by John F. Brüne.", style = "text-align:center; font-family: times"),
                         p(
                           em("Sister project of"),
                           br(em("“ParliamentLab: An Interactive Application for Exploring Voting Behavior in the European Parliament”")),

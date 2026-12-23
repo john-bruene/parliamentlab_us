@@ -208,6 +208,12 @@ needing labels to be matched.
 R then hangs while reading them. If the app will not start locally, that is the first thing
 to check (`ls -lO`, look for "dataless").
 
-Open: app host and address (the landing page button carries a guess), GitHub repository,
-who is credited as author of the US version, 226 members without a portrait, whether a
-companion paper runs in parallel.
+**Decided: John F. Brüne is the sole author of the US version.** The EU article keeps its three
+authors wherever it is cited.
+
+**Decided: hosted at `parliamentlab.com`, set up like the EU version.** The domain serves the
+landing page from `docs/`; the app runs on Posit Connect Cloud (account `john-bruene`, app name
+`parliamentlab-us`), because GitHub Pages cannot run R. Portraits are not in git, so the app is
+deployed from a local folder that has them, not from GitHub.
+
+Open: 226 members without a portrait, whether a companion paper runs in parallel.
